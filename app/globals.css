@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* Design colours from docs/project-plan.md.
+   Each one becomes a Tailwind class, for example bg-surface or text-ink. */
+@theme {
+  --color-background: #ecf0f5;
+  --color-surface: #ffffff;
+  --color-ink: #17233a;
+  --color-muted: #51607a;
+  --color-line: #cfd7e2;
+  --color-border: #76849a;
+  --color-accent: #1f4fa3;
+  --color-tint: #e5edfa;
+  --color-danger: #b3261e;
+  --color-danger-tint: #fcecea;
+  --color-success: #17623f;
+  --color-success-tint: #e4f3eb;
+}
+
+/* The font is loaded in app/layout.tsx. */
+@theme inline {
+  --font-sans: var(--font-ibm-plex-sans), sans-serif;
+}

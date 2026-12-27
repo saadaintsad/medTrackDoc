@@ -1,0 +1,32 @@
+# MedTrack doctor website
+
+A website where a doctor logs in and writes a prescription. It acts as a dummy
+NHN server (NHN simulator) for a student project. The MedTrack patient app is in
+a separate repo and will read prescriptions from this site's API.
+
+## Stack
+Next.js (App Router), TypeScript, Tailwind CSS, ESLint.
+Later phases add Supabase (database) and Vercel (hosting).
+
+## Run and check
+- `npm install`: install packages (first time only)
+- `npm run dev`: start the site at http://localhost:3000
+- `npm run lint`: check the code for mistakes
+- `npm run build`: check that the real build works (needs internet for the font)
+
+## Where things are
+- `app/`: pages. Colours and font are set in `app/globals.css` and `app/layout.tsx`.
+- `docs/project-plan.md`: plan, database and API format
+- `docs/design.pdf`: PC and phone screens
+- `PROGRESS.md`: what is done and what is next
+
+## Rules
+- At the start of each session read `PROGRESS.md` and `docs/project-plan.md`.
+- Do only the phase I ask for. Plan first and wait for my approval.
+- Keep code simple and readable. I am a student and must explain it in a presentation.
+- Follow the design in `docs/design.pdf`.
+- Before writing Next.js code, read the relevant guide for our installed version in `node_modules/next/dist/docs/`.
+- Never put secrets in code or git. Never show secret keys to the browser.
+- Use made-up patients only.
+- Ask me before adding a package that is not in the approved plan, or changing `docs/project-plan.md`.
+- Do not commit or push unless I ask.
