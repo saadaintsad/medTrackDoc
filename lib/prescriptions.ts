@@ -100,3 +100,60 @@ export async function findPrescription(
   if (error) throw new Error(`Could not load the prescription: ${error.message}`);
   return data;
 }
+
+// One prescription as the API sends it (docs/api.md).
+export type ApiPrescription = {
+  id: string;
+  issue_date: string;
+  patient_age: number;
+  follow_up_date: string | null;
+  doctor: { id: string; name: string; speciality: string };
+  medicines: CheckedMedicine[];
+  advice: string[];
+};
+
+type PrescriptionRow = Omit<ApiPrescription, "doctor" | "medicines" | "advice"> & {
+  doctors: ApiPrescription["doctor"];
+  prescription_medicines: CheckedMedicine[];
+  prescription_advices: { text: string }[];
+};
+
+// For the API: all prescriptions of one patient, from every doctor, newest first.
+// Only the columns named here are read, so a username or password hash can't get out.
+export async function findAllPrescriptions(patientId: string): Promise<ApiPrescription[]> {
+  const { data, error } = await getSupabase()
+    .from("prescriptions")
+    .select(
+      `id, issue_date, patient_age, follow_up_date,
+       doctors (id, name, speciality),
+       prescription_medicines (name, strength, morning, noon, night, meal_timing, days),
+       prescription_advices (text)`,
+    )
+    .eq("patient_id", patientId)
+    .order("issue_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .order("position", { referencedTable: "prescription_medicines" })
+    .order("position", { referencedTable: "prescription_advices" })
+    .abortSignal(AbortSignal.timeout(10_000))
+    .overrideTypes<PrescriptionRow[], { merge: false }>();
+  if (error) throw new Error(`Could not load the prescriptions: ${error.message}`);
+
+  // Build the API format field by field, so nothing extra can get in.
+  return data.map((row) => ({
+    id: row.id,
+    issue_date: row.issue_date,
+    patient_age: row.patient_age,
+    follow_up_date: row.follow_up_date,
+    doctor: { id: row.doctors.id, name: row.doctors.name, speciality: row.doctors.speciality },
+    medicines: row.prescription_medicines.map((medicine) => ({
+      name: medicine.name,
+      strength: medicine.strength,
+      morning: medicine.morning,
+      noon: medicine.noon,
+      night: medicine.night,
+      meal_timing: medicine.meal_timing,
+      days: medicine.days,
+    })),
+    advice: row.prescription_advices.map((advice) => advice.text),
+  }));
+}

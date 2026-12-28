@@ -33,8 +33,8 @@ export async function searchPatient(
 ): Promise<SearchResult> {
   // Both searches run at the same time.
   const [phoneOwner, emailOwner] = await Promise.all([
-    phone ? findBy("phone", phone) : null,
-    email ? findBy("email", email) : null,
+    phone ? findPatientBy("phone", phone) : null,
+    email ? findPatientBy("email", email) : null,
   ]);
 
   if (phoneOwner && emailOwner && phoneOwner.id !== emailOwner.id) {
@@ -67,7 +67,10 @@ export async function searchPatient(
 }
 
 // Phone and email are unique in the database, so there is one patient or none.
-async function findBy(column: "phone" | "email", value: string): Promise<Patient | null> {
+export async function findPatientBy(
+  column: "phone" | "email",
+  value: string,
+): Promise<Patient | null> {
   const { data, error } = await getSupabase()
     .from("patients")
     .select("id, name, gender, phone, email")

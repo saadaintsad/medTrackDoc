@@ -10,8 +10,8 @@ Last updated: 28 Dec 2026
 | 3 | Login | Done, waiting for the owner's test |
 | 4 | Find patient | Done, waiting for the owner's test |
 | 5 | Write and save a prescription | Done, waiting for the owner's test |
-| 6 | API | Next |
-| 7 | Finish (phone check, full test, deploy) | Not started |
+| 6 | API | Done, waiting for the owner's test |
+| 7 | Finish (phone check, full test, deploy) | Next |
 
 ## What was done
 **Phase 1**
@@ -73,6 +73,19 @@ Last updated: 28 Dec 2026
   320px up. Lint, build and `check:db` pass.
 - Packages added: none.
 
+**Phase 6**
+- `GET /api/prescriptions?phone=...` or `?email=...`: all prescriptions of one patient from every
+  doctor, newest first. It only reads. The guide for the app is `docs/api.md`.
+- `app/api/prescriptions/route.ts`: checks the key, then the phone or email, then reads the database.
+- `lib/api-key.ts`: compares the key safely. If no key is set, every request is refused.
+- `lib/prescriptions.ts`: new `findAllPrescriptions`. `lib/patients.ts`: `findBy` is now called
+  `findPatientBy` and the API uses it too.
+- Tested on the real build with made-up patients, deleted afterwards: wrong and missing keys, no key
+  on the server, wrong input, six prescriptions from three doctors, order, empty values, unknown
+  patient, database not reachable, no caching, no access for other websites, the PowerShell example,
+  and the form's patient search. Lint, build and `check:db` pass.
+- Packages added: none.
+
 ## Decisions made
 - The package name is `medtrack-doctor-web`, because this folder's name has capital letters.
 - `docs/design.pdf.pdf` was renamed to `docs/design.pdf`. Its contents did not change.
@@ -117,7 +130,14 @@ Last updated: 28 Dec 2026
 - "Write another" is a normal link, not Next.js `Link`: the form starts empty with a new ID, and the
   browser can warn when Back is pressed.
 
+- API errors look like `{"error": {"code": "...", "message": "..."}}`. The codes are in `docs/api.md`.
+- The API sends no CORS headers, so browsers block other websites.
+
 ## Known problems
+- The API puts the phone or email in the address, so hosting logs can show it.
+- There is no limit on the number of API requests.
+- The API gives at most the newest 1000 prescriptions of a patient (the usual Supabase limit).
+- When the database can't be reached, the API needs about 7 seconds or more to say so.
 - Log out deletes the cookie from that browser only. A copy stolen earlier would work until its
   12 hours end. Fixing that needs a sessions table.
 - Some phone browsers, mainly on iPhone, may not warn before closing or reloading the page.
@@ -130,9 +150,8 @@ Last updated: 28 Dec 2026
 - The build needs internet, because it downloads the font from Google.
 
 ## Next step
-The owner tests Phase 5 and decides when to commit it. Then Phase 6 (API). Plan it first and wait
-for approval.
+The owner tests Phase 6 and decides when to commit it. Then Phase 7 (phone check, full test, deploy).
+Plan it first and wait for approval.
 
-For Phase 6: `findPrescription` in `lib/prescriptions.ts` reads one prescription for its own doctor.
-The API needs all prescriptions of one patient from every doctor, so it needs its own function.
-`searchPatient` and `cleanPhone`/`cleanEmail` can be used again.
+For Phase 7: set all settings from `.env.example` on Vercel except `SUPABASE_PUBLISHABLE_KEY`, and put
+the real address in `docs/api.md`.

@@ -25,14 +25,17 @@ Later phases add Supabase (database) and Vercel (hosting).
 - `lib/patients.ts`: finds a patient by phone or email (server only)
 - `lib/prescription-input.ts`: checks everything typed in the form, with all limits
 - `lib/prescriptions.ts`: reserves, saves and reads prescriptions (server only)
+- `lib/api-key.ts`: checks the key sent to the API (server only)
 - `lib/dates.ts`: today in Dhaka and dates like 25 Dec 2026
 - `app/prescriptions/new/`: the Write a prescription page. `prescription-form.tsx` holds everything
   typed, `actions.ts` finds the patient and saves, and each section has its own file.
 - `app/prescriptions/[id]/`: the read-only saved prescription
+- `app/api/prescriptions/route.ts`: the API for the MedTrack backend
 - `app/unsaved-work.ts`: the warning before leaving with something not saved
 - `scripts/check-database.mjs`: the database check
 - `docs/schema.sql`: all tables, rules, security and the three doctors
 - `docs/schema-phase-5.sql`: the function that saves a whole prescription. Run it after `schema.sql`.
+- `docs/api.md`: how the MedTrack backend uses the API
 - `docs/project-plan.md`: plan, database and API format
 - `docs/design.pdf`: PC and phone screens
 - `PROGRESS.md`: what is done and what is next
