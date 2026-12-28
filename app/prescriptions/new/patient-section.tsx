@@ -1,36 +1,95 @@
 "use client";
 // Runs in the browser: the search boxes, the messages and the patient's details.
 
-import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { errorBorder, inputStyle, normalBorder } from "@/app/input-style";
+import type { FormErrors } from "@/lib/prescription-input";
 import { findPatient, type FindPatientResult } from "./actions";
+import { ErrorText, errorProps, labelStyle, LogInAgainLink, sectionStyle } from "./form-parts";
 
-const labelStyle = "block text-sm font-medium";
 const readOnlyStyle = "bg-background";
-const emptyDetails = { name: "", gender: "", age: "" };
 
-export function PatientSection() {
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+export type PatientData = {
+  phone: string;
+  email: string;
   // The server's last answer. null means: not searched yet, or the phone or email was changed.
-  const [result, setResult] = useState<FindPatientResult | null>(null);
-  // Phase 5 saves these together with the patient in `result`.
-  const [details, setDetails] = useState(emptyDetails);
+  // The patient's details are shown only when this says "new" or "found".
+  result: FindPatientResult | null;
+  // True after the first new or found patient. From then on the other sections stay visible.
+  wasChosen: boolean;
+  // Typed for a new patient. Kept while the phone or email is corrected.
+  newPatient: { name: string; gender: string; age: string };
+  // The age of a known patient. It belongs to that one patient ID and is never used for another.
+  knownPatient: { id: string; age: string } | null;
+};
+
+export const emptyPatient: PatientData = {
+  phone: "",
+  email: "",
+  result: null,
+  wasChosen: false,
+  newPatient: { name: "", gender: "", age: "" },
+  knownPatient: null,
+};
+
+// Puts a search answer from the server into the form's data.
+export function addSearchResult(patient: PatientData, result: FindPatientResult): PatientData {
+  if (result.status !== "new" && result.status !== "found") return { ...patient, result };
+  return {
+    ...patient,
+    result,
+    wasChosen: true,
+    // Show the cleaned values, plus the one we already had.
+    phone: result.phone ?? "",
+    email: result.email ?? "",
+    // Searching the same patient again keeps the age the doctor typed.
+    knownPatient:
+      result.status === "new" || patient.knownPatient?.id === result.patient.id
+        ? patient.knownPatient
+        : { id: result.patient.id, age: result.latestAge?.toString() ?? "" },
+  };
+}
+
+type Props = {
+  patient: PatientData;
+  onChange: (update: (patient: PatientData) => PatientData) => void;
+  errors: FormErrors;
+  // Removes the red messages of these boxes.
+  clearErrors: (...boxes: string[]) => void;
+};
+
+export function PatientSection({ patient, onChange, errors, clearErrors }: Props) {
+  const { phone, email, result, newPatient, knownPatient } = patient;
 
   const phoneRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const ageRef = useRef<HTMLInputElement>(null);
 
-  // Removes everything we know about the patient, so old details never stay on the screen.
-  function clearPatient() {
-    setResult(null);
-    setDetails(emptyDetails);
+  // Hides the old patient's details, so they never stay next to another phone or email.
+  function changeContact(change: { phone: string } | { email: string }) {
+    onChange((old) => ({ ...old, ...change, result: null }));
+    clearErrors("phone", "email", "name", "gender", "age");
+  }
+
+  function changeNewPatient(field: "name" | "gender", value: string) {
+    onChange((old) => ({ ...old, newPatient: { ...old.newPatient, [field]: value } }));
+    clearErrors(field);
+  }
+
+  function changeAge(typed: string) {
+    const age = typed.replace(/[^0-9]/g, ""); // keep digits only
+    onChange((old) =>
+      old.result?.status === "found"
+        ? { ...old, knownPatient: { id: old.result.patient.id, age } }
+        : { ...old, newPatient: { ...old.newPatient, age } },
+    );
+    clearErrors("age");
   }
 
   async function search(formData: FormData) {
-    clearPatient();
+    onChange((old) => ({ ...old, result: null }));
+    clearErrors("phone", "email", "name", "gender", "age");
     let answer: FindPatientResult;
     try {
       answer = await findPatient(formData);
@@ -38,17 +97,7 @@ export function PatientSection() {
       // The browser could not reach our own server.
       answer = { status: "no-database" };
     }
-
-    if (answer.status === "new" || answer.status === "found") {
-      // Show the cleaned values, plus the one we already had.
-      setPhone(answer.phone ?? "");
-      setEmail(answer.email ?? "");
-    }
-    if (answer.status === "found") {
-      const { patient, latestAge } = answer;
-      setDetails({ name: patient.name, gender: patient.gender, age: latestAge?.toString() ?? "" });
-    }
-    setResult(answer);
+    onChange((old) => addSearchResult(old, answer));
   }
 
   // isPending is true while we wait for the server.
@@ -57,8 +106,8 @@ export function PatientSection() {
     null,
   );
 
-  const phoneError = getPhoneError(result);
-  const emailError = getEmailError(result);
+  const phoneError = errors.phone ?? getPhoneError(result);
+  const emailError = errors.email ?? getEmailError(result);
 
   // After an answer, put the cursor where the doctor needs it next.
   useEffect(() => {
@@ -70,9 +119,12 @@ export function PatientSection() {
   }, [result]);
 
   const isNew = result?.status === "new";
+  const name = result?.status === "found" ? result.patient.name : newPatient.name;
+  const gender = result?.status === "found" ? result.patient.gender : newPatient.gender;
+  const age = isNew ? newPatient.age : (knownPatient?.age ?? "");
 
   return (
-    <section className="mt-6 border-t border-line pt-6 md:mt-7 md:pt-7">
+    <section className={sectionStyle}>
       <h2 className="text-lg leading-6.5 font-semibold">Patient</h2>
 
       {/* noValidate: we show our own messages, not the browser's. */}
@@ -95,8 +147,7 @@ export function PatientSection() {
             value={phone}
             readOnly={isPending}
             onChange={(event) => {
-              setPhone(event.target.value);
-              clearPatient();
+              changeContact({ phone: event.target.value });
             }}
             aria-invalid={phoneError !== null}
             aria-describedby={phoneError ? "phone-error patient-message" : "patient-message"}
@@ -123,8 +174,7 @@ export function PatientSection() {
             value={email}
             readOnly={isPending}
             onChange={(event) => {
-              setEmail(event.target.value);
-              clearPatient();
+              changeContact({ email: event.target.value });
             }}
             aria-invalid={emailError !== null}
             aria-describedby={emailError ? "email-error patient-message" : "patient-message"}
@@ -139,6 +189,7 @@ export function PatientSection() {
 
         {/* On PC the top margin is the height of a label, so the button lines up with the boxes. */}
         <button
+          id="find-patient"
           type="submit"
           disabled={isPending}
           className="h-12 cursor-pointer rounded-md border border-accent text-base font-semibold text-accent outline-accent focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-70 md:mt-6.5 md:w-33"
@@ -164,11 +215,13 @@ export function PatientSection() {
               type="text"
               autoComplete="off"
               placeholder="Full name"
-              value={details.name}
+              value={name}
               readOnly={!isNew}
-              onChange={(event) => setDetails({ ...details, name: event.target.value })}
-              className={`${inputStyle} placeholder:text-muted ${isNew ? normalBorder : readOnlyStyle}`}
+              onChange={(event) => changeNewPatient("name", event.target.value)}
+              {...errorProps(errors, "name")}
+              className={`${inputStyle} placeholder:text-muted ${isNew ? (errors.name ? errorBorder : normalBorder) : readOnlyStyle}`}
             />
+            <ErrorText errors={errors} box="name" className="mt-1.5" />
           </div>
 
           <div>
@@ -180,9 +233,10 @@ export function PatientSection() {
                 <select
                   id="gender"
                   autoComplete="off"
-                  value={details.gender}
-                  onChange={(event) => setDetails({ ...details, gender: event.target.value })}
-                  className={`${inputStyle} ${normalBorder} cursor-pointer appearance-none pr-10`}
+                  value={gender}
+                  onChange={(event) => changeNewPatient("gender", event.target.value)}
+                  {...errorProps(errors, "gender")}
+                  className={`${inputStyle} ${errors.gender ? errorBorder : normalBorder} cursor-pointer appearance-none pr-10`}
                 >
                   <option value="" disabled>
                     Choose
@@ -204,11 +258,12 @@ export function PatientSection() {
               <input
                 id="gender"
                 type="text"
-                value={details.gender}
+                value={gender}
                 readOnly
                 className={`${inputStyle} ${readOnlyStyle}`}
               />
             )}
+            <ErrorText errors={errors} box="gender" className="mt-1.5" />
           </div>
 
           <div>
@@ -223,13 +278,12 @@ export function PatientSection() {
               autoComplete="off"
               maxLength={3}
               placeholder="Years"
-              value={details.age}
-              // Keep digits only.
-              onChange={(event) =>
-                setDetails({ ...details, age: event.target.value.replace(/[^0-9]/g, "") })
-              }
-              className={`${inputStyle} ${normalBorder} placeholder:text-muted`}
+              value={age}
+              onChange={(event) => changeAge(event.target.value)}
+              {...errorProps(errors, "age")}
+              className={`${inputStyle} ${errors.age ? errorBorder : normalBorder} placeholder:text-muted`}
             />
+            <ErrorText errors={errors} box="age" className="mt-1.5" />
           </div>
 
           <div className="col-span-2 lg:col-span-1">
@@ -322,11 +376,7 @@ function Message({ result }: { result: FindPatientResult | null }) {
     case "logged-out":
       return (
         <p className={danger}>
-          Your login has ended.{" "}
-          <Link href="/" className="font-medium underline underline-offset-2 outline-accent focus-visible:outline-2">
-            Log in again
-          </Link>
-          .
+          Your login has ended. <LogInAgainLink />, then come back here and search again.
         </p>
       );
     case "no-database":

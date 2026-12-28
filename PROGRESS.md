@@ -9,8 +9,8 @@ Last updated: 28 Dec 2026
 | 2 | Database | Done |
 | 3 | Login | Done, waiting for the owner's test |
 | 4 | Find patient | Done, waiting for the owner's test |
-| 5 | Write and save a prescription | Next |
-| 6 | API | Not started |
+| 5 | Write and save a prescription | Done, waiting for the owner's test |
+| 6 | API | Next |
 | 7 | Finish (phone check, full test, deploy) | Not started |
 
 ## What was done
@@ -58,6 +58,21 @@ Last updated: 28 Dec 2026
   build pass.
 - Packages added: none.
 
+**Phase 5**
+- `docs/schema-phase-5.sql`: `save_prescription`, one database function that saves the patient,
+  prescription, medicines and advice together or not at all. The owner ran it on 28 Dec 2026.
+- `/prescriptions/new`: ID and date in the header, medicines, advice, follow-up date and Save.
+- `/prescriptions/RX-1001`: the read-only saved page, only for the doctor who wrote it.
+- `lib/signature.ts`: the reserved ID is signed together with the doctor's ID, so the server can
+  refuse any other ID without a new table.
+- `lib/prescription-input.ts`: checks every value on the server.
+- Tested in Chrome on the real build with made-up patients, deleted afterwards: saving, wrong values
+  sent straight to the server, five saves at once, failures halfway, offline, database not
+  reachable, ended login, another doctor, two doctors adding the same patient, leaving warnings
+  and keyboard only. Compared with the design at 1440px and 390px; no sideways scrolling from
+  320px up. Lint, build and `check:db` pass.
+- Packages added: none.
+
 ## Decisions made
 - The package name is `medtrack-doctor-web`, because this folder's name has capital letters.
 - `docs/design.pdf.pdf` was renamed to `docs/design.pdf`. Its contents did not change.
@@ -83,18 +98,29 @@ Last updated: 28 Dec 2026
 - The login is checked inside each protected page, not in `proxy.ts`. Every new protected page
   and Server Action must call `getLoggedInDoctor()` first.
 - After a wrong login the password box is emptied. The design shows dots there.
-- Prescription ID and issuing date are not shown yet: showing an ID uses up a number.
+- Opening or reloading the form uses up one prescription number.
 - On a phone the top bar has no doctor's name, as in the design.
 - A phone may be `01` and any 9 digits, the same as the database rule.
 - If the patient has a different phone or email, the error shows only the patient ID, not the
   saved value.
 - If the login ends during a search, a message with a link is shown instead of jumping to the
   log in page, so Phase 5 will not lose a half-written prescription.
-- Changing the phone or email also clears the typed name, gender and age.
+- Changing the phone or email hides the name, gender and age. A new patient's typed details come
+  back if the next search also says "new patient". They are never put on a known patient.
+- Limits: age 0 to 130, dose 0 to 10, days 1 to 365, names 100 letters, strength 50, advice 300,
+  follow-up within 2 years, 30 medicines and 20 advice lines.
+- If the form is open past midnight, it changes to the new date and the doctor saves again.
+- If Save is pressed again after a lost answer, the first save counts. The form says that later
+  changes were not saved.
+- Enter in a box does not save, because a saved prescription can't be changed.
+- Medicines are rows from 1280px wide and cards below that, because a row does not fit.
+- "Write another" is a normal link, not Next.js `Link`: the form starts empty with a new ID, and the
+  browser can warn when Back is pressed.
 
 ## Known problems
 - Log out deletes the cookie from that browser only. A copy stolen earlier would work until its
   12 hours end. Fixing that needs a sessions table.
+- Some phone browsers, mainly on iPhone, may not warn before closing or reloading the page.
 - There is no limit on wrong password tries.
 - The demo passwords are easy to guess and can be read in the repo. Use made-up patients only.
 - Each run of `npm run check:db` uses up some ID numbers, so real IDs have gaps.
@@ -104,11 +130,9 @@ Last updated: 28 Dec 2026
 - The build needs internet, because it downloads the font from Google.
 
 ## Next step
-The owner tests Phase 4 and decides when to commit it. Then Phase 5 (Write and save a
-prescription). Plan it first and wait for approval.
+The owner tests Phase 5 and decides when to commit it. Then Phase 6 (API). Plan it first and wait
+for approval.
 
-For Phase 5: the server must check that the prescription ID sent back is the one it
-reserved, and saving a prescription with its medicines needs one all-or-nothing function.
-The patient is in `result` and `details` in `patient-section.tsx`. When saving, the server must
-run `searchPatient` again, because browser data can be changed and another doctor may have added
-the same patient. It must also check name, gender and age, which Phase 4 does not check.
+For Phase 6: `findPrescription` in `lib/prescriptions.ts` reads one prescription for its own doctor.
+The API needs all prescriptions of one patient from every doctor, so it needs its own function.
+`searchPatient` and `cleanPhone`/`cleanEmail` can be used again.

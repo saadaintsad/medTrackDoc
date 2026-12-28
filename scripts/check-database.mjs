@@ -187,6 +187,49 @@ async function checkMedicinesAndAdvice(db, prescriptionId) {
   }
 }
 
+// Phase 5: save_prescription saves everything, or nothing.
+async function checkSaving(db, phone) {
+  const id = mustWork(await db.rpc("reserve_prescription_id"), "Reserve an ID");
+  const medicine = {
+    name: "Demo Medicine A", strength: null, morning: 0.5, noon: 0, night: 1,
+    meal_timing: "after", days: 7,
+  };
+  const prescription = {
+    p_id: id, p_doctor_id: "doc-001",
+    p_issue_date: new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date()),
+    p_patient_id: null, p_phone: phone, p_email: null, p_name: TEST_NAME, p_gender: "Other",
+    p_patient_age: 40, p_follow_up_date: null,
+    p_medicines: [medicine, { ...medicine, name: "Demo Medicine B" }], p_advices: ["First", "Second"],
+  };
+  const findPatients = async () =>
+    mustWork(await db.from("patients").select("id").eq("phone", phone), "Read patients");
+
+  // The second medicine is wrong, after the patient and the first medicine were added.
+  const { error } = await db.rpc("save_prescription", {
+    ...prescription, p_medicines: [medicine, { ...medicine, days: 0 }],
+  });
+  reportRefused("whole prescription with one wrong medicine", error, RULE_BROKEN, "medicines_days_valid");
+  report("After that failure no patient is left", (await findPatients()).length === 0);
+
+  // Two calls at the same moment, like pressing Save twice.
+  const answers = await Promise.all([
+    db.rpc("save_prescription", prescription),
+    db.rpc("save_prescription", prescription),
+  ]);
+  const patients = await findPatients();
+  patientIds.push(...patients.map((patient) => patient.id));
+  report("Saving twice: one is saved, one is already saved",
+    answers.map((answer) => answer.data).sort().join() === "already-saved,saved",
+    answers.map((answer) => answer.error?.message ?? answer.data).join());
+  report("Saving twice makes one patient", patients.length === 1);
+  const medicines = mustWork(
+    await db.from("prescription_medicines").select("name").eq("prescription_id", id).order("position"),
+    "Read medicines",
+  );
+  report("Saved medicines keep their order",
+    medicines.map((row) => row.name).join() === "Demo Medicine A,Demo Medicine B");
+}
+
 async function checkPublicIsLockedOut() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -211,6 +254,11 @@ async function checkPublicIsLockedOut() {
     ["next_patient_id", {}],
     ["reserve_prescription_id", {}],
     ["check_doctor_login", { p_username: "doc-001", p_password: "d0001" }],
+    ["save_prescription", {
+      p_id: "RX-0000", p_doctor_id: "none", p_issue_date: "2026-01-01", p_patient_id: null,
+      p_phone: null, p_email: null, p_name: "", p_gender: "", p_patient_age: 0,
+      p_follow_up_date: null, p_medicines: [], p_advices: [],
+    }],
   ]) {
     reportDenied(`Public cannot call ${name}`, (await visitor.rpc(name, values)).error);
   }
@@ -228,7 +276,7 @@ async function cleanUp(db) {
 async function main() {
   checkMissingSetting();
   const db = getSupabase();
-  // 010 is not a real mobile prefix, so this can never be somebody's number.
+  // 010 and 011 are not mobile prefixes in use, so this should never be somebody's number.
   const randomDigits = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
   try {
     await checkDoctors(db);
@@ -238,6 +286,7 @@ async function main() {
     );
     const prescriptionId = await checkPrescriptions(db, patientId);
     await checkMedicinesAndAdvice(db, prescriptionId);
+    await checkSaving(db, `011${randomDigits}`);
     await checkPublicIsLockedOut();
   } finally {
     await cleanUp(db);

@@ -1,9 +1,9 @@
 // The login cookie. It looks like this: doc-001.1798500000000.SIGNATURE
 // (who is logged in, when the login ends, and a signature only our server can make).
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { getSupabase, readSetting } from "./supabase";
+import { isSignatureRight, sign } from "./signature";
+import { getSupabase } from "./supabase";
 
 const COOKIE_NAME = "session";
 const TWELVE_HOURS_IN_SECONDS = 12 * 60 * 60;
@@ -15,12 +15,6 @@ export type Doctor = {
   degrees: string;
   workplace: string;
 };
-
-// The same text and secret always give the same signature.
-// Without the secret, nobody can work out the signature for a changed text.
-function sign(text: string) {
-  return createHmac("sha256", readSetting("SESSION_SECRET")).update(text).digest("base64url");
-}
 
 export async function createSession(doctorId: string) {
   const endsAt = Date.now() + TWELVE_HOURS_IN_SECONDS * 1000;
@@ -46,11 +40,7 @@ function readDoctorId(cookieValue: string) {
   const [doctorId, endsAt, signature, ...extra] = cookieValue.split(".");
   if (!doctorId || !endsAt || !signature || extra.length > 0) return null;
 
-  const expected = Buffer.from(sign(`${doctorId}.${endsAt}`));
-  const received = Buffer.from(signature);
-  // timingSafeEqual needs equal lengths. It always takes the same time,
-  // so an attacker cannot guess the signature letter by letter.
-  if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
+  if (!isSignatureRight(`${doctorId}.${endsAt}`, signature)) return null;
 
   // Checked here too, because a person can change the cookie's end date in the browser.
   const isStillValid = Date.now() < Number(endsAt);
