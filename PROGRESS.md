@@ -8,8 +8,8 @@ Last updated: 28 Dec 2026
 | 1 | Setup | Done |
 | 2 | Database | Done |
 | 3 | Login | Done, waiting for the owner's test |
-| 4 | Find patient | Next |
-| 5 | Write and save a prescription | Not started |
+| 4 | Find patient | Done, waiting for the owner's test |
+| 5 | Write and save a prescription | Next |
 | 6 | API | Not started |
 | 7 | Finish (phone check, full test, deploy) | Not started |
 
@@ -42,6 +42,22 @@ Last updated: 28 Dec 2026
   double click. Compared with the design at 1440px and 390px. Lint, build and `check:db` pass.
 - Packages added: none. The cookie is signed with Node's built-in `node:crypto`.
 
+**Phase 4**
+- The Patient section on `/prescriptions/new`: search by phone, email or both. It only reads
+  from the database and saves nothing.
+- `lib/patient-input.ts`: `cleanPhone` and `cleanEmail`.
+- `lib/patients.ts`: `searchPatient(phone, email)` returns new, found, two patients or
+  different value. It also reads the age from the latest prescription.
+- `app/prescriptions/new/actions.ts`: `findPatient`, the Server Action. It checks the login first.
+- `app/prescriptions/new/patient-section.tsx`: boxes, messages and patient details.
+- `app/input-style.ts`: the input box style, shared with the log in form.
+- Tested in Chrome on the real build with made-up patients, deleted afterwards: phone and email
+  formats, every search result, clearing after an edit, no login, ended login, direct requests
+  without a cookie, database not reachable, double click, keyboard and Log out then Back.
+  Compared with the design at 1440px and 390px; 320, 768 and 1024px also checked. Lint and
+  build pass.
+- Packages added: none.
+
 ## Decisions made
 - The package name is `medtrack-doctor-web`, because this folder's name has capital letters.
 - `docs/design.pdf.pdf` was renamed to `docs/design.pdf`. Its contents did not change.
@@ -69,6 +85,12 @@ Last updated: 28 Dec 2026
 - After a wrong login the password box is emptied. The design shows dots there.
 - Prescription ID and issuing date are not shown yet: showing an ID uses up a number.
 - On a phone the top bar has no doctor's name, as in the design.
+- A phone may be `01` and any 9 digits, the same as the database rule.
+- If the patient has a different phone or email, the error shows only the patient ID, not the
+  saved value.
+- If the login ends during a search, a message with a link is shown instead of jumping to the
+  log in page, so Phase 5 will not lose a half-written prescription.
+- Changing the phone or email also clears the typed name, gender and age.
 
 ## Known problems
 - Log out deletes the cookie from that browser only. A copy stolen earlier would work until its
@@ -82,9 +104,11 @@ Last updated: 28 Dec 2026
 - The build needs internet, because it downloads the font from Google.
 
 ## Next step
-The owner tests Phase 3 and decides when to commit it. Then Phase 4 (Find patient): search by
-phone or email, new patient, mismatch error, on `/prescriptions/new`. Plan it first and wait
-for approval.
+The owner tests Phase 4 and decides when to commit it. Then Phase 5 (Write and save a
+prescription). Plan it first and wait for approval.
 
 For Phase 5: the server must check that the prescription ID sent back is the one it
 reserved, and saving a prescription with its medicines needs one all-or-nothing function.
+The patient is in `result` and `details` in `patient-section.tsx`. When saving, the server must
+run `searchPatient` again, because browser data can be changed and another doctor may have added
+the same patient. It must also check name, gender and age, which Phase 4 does not check.

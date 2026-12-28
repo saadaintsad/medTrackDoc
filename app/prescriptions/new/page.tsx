@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TopBar } from "@/app/top-bar";
 import { getLoggedInDoctor } from "@/lib/session";
+import { PatientSection } from "./patient-section";
 
 export const metadata: Metadata = {
   title: "Write a prescription · MedTrack",
 };
 
-// Protected page. The prescription form is added in later phases.
+// Protected page. Medicines, advice and follow-up are added in Phase 5.
 export default async function NewPrescriptionPage() {
   // Checked on the server before anything is sent to the browser.
   const doctor = await getLoggedInDoctor();
@@ -26,6 +27,7 @@ export default async function NewPrescriptionPage() {
           <p className="mt-0.5 text-sm text-muted">
             {doctor.speciality} · {doctor.workplace}
           </p>
+          <PatientSection />
         </div>
       </main>
     </>

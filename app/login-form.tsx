@@ -3,11 +3,9 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { login, type LoginState } from "./actions";
+import { errorBorder, inputStyle, normalBorder } from "./input-style";
 
 const firstState: LoginState = { error: null, username: "" };
-
-const inputStyle =
-  "mt-1.5 block h-12 w-full rounded-md bg-surface px-3.5 text-base outline-accent focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export function LoginForm() {
   // state: the last answer from the server. isPending: true while we wait for it.
@@ -34,7 +32,7 @@ export function LoginForm() {
         autoCapitalize="none"
         spellCheck={false}
         defaultValue={state.username}
-        className={`${inputStyle} border border-border`}
+        className={`${inputStyle} ${normalBorder}`}
       />
 
       <label htmlFor="password" className="mt-5 block text-sm font-medium">
@@ -49,7 +47,7 @@ export function LoginForm() {
         autoComplete="current-password"
         aria-invalid={isWrongLogin}
         aria-describedby={state.error ? "login-error" : undefined}
-        className={`${inputStyle} ${isWrongLogin ? "border-2 border-danger" : "border border-border"}`}
+        className={`${inputStyle} ${isWrongLogin ? errorBorder : normalBorder}`}
       />
 
       {isWrongLogin && (

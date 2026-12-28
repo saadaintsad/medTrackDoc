@@ -20,6 +20,9 @@ Later phases add Supabase (database) and Vercel (hosting).
 - `lib/supabase.ts`: the only file that connects to the database (server only)
 - `lib/session.ts`: the login cookie. Protected pages and actions call `getLoggedInDoctor()` first.
 - `app/actions.ts`: log in and log out (server only)
+- `lib/patient-input.ts`: cleans a typed phone or email
+- `lib/patients.ts`: finds a patient by phone or email (server only)
+- `app/prescriptions/new/`: the Write a prescription page, its action and the Patient section
 - `scripts/check-database.mjs`: the database check
 - `docs/schema.sql`: all tables, rules, security and the three doctors
 - `docs/project-plan.md`: plan, database and API format
