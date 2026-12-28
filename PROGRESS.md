@@ -11,7 +11,7 @@ Last updated: 28 Dec 2026
 | 4 | Find patient | Done, waiting for the owner's test |
 | 5 | Write and save a prescription | Done, waiting for the owner's test |
 | 6 | API | Done, waiting for the owner's test |
-| 7 | Finish (phone check, full test, deploy) | Next |
+| 7 | Finish (phone check, full test, deploy) | Part 1 done (check and guides). Part 2: the owner deploys |
 
 ## What was done
 **Phase 1**
@@ -86,6 +86,19 @@ Last updated: 28 Dec 2026
   and the form's patient search. Lint, build and `check:db` pass.
 - Packages added: none.
 
+**Phase 7, part 1**
+- Every page checked in Chrome at 320, 390, 768, 1024 and 1440px against the design, also with very
+  long texts. No sideways scrolling. Not yet tested on a real phone.
+- Fixed: a dose like 9.5 + 9.5 + 9.5 touched the text beside it on the saved page; the email box was too
+  narrow at 768px; the Remove button of an advice line was hard to tap.
+- Full test in Chrome with made-up patients, deleted afterwards: wrong login, log in, new patient, save,
+  saved page, write another, known patient, save, log out, another doctor, and the API returned
+  exactly what was typed. Lint, build and `check:db` pass.
+- All code read again: no security problem found that was not already known.
+- New: `app/icon.svg`, `README.md`, `docs/deploy.md` and `docs/test-checklist.md`. The SQL that clears
+  the test data was tested on a temporary database, not on the real one.
+- Packages added: none. `package.json` now says Node.js 24, and Vercel follows it.
+
 ## Decisions made
 - The package name is `medtrack-doctor-web`, because this folder's name has capital letters.
 - `docs/design.pdf.pdf` was renamed to `docs/design.pdf`. Its contents did not change.
@@ -129,7 +142,6 @@ Last updated: 28 Dec 2026
 - Medicines are rows from 1280px wide and cards below that, because a row does not fit.
 - "Write another" is a normal link, not Next.js `Link`: the form starts empty with a new ID, and the
   browser can warn when Back is pressed.
-
 - API errors look like `{"error": {"code": "...", "message": "..."}}`. The codes are in `docs/api.md`.
 - The API sends no CORS headers, so browsers block other websites.
 
@@ -146,12 +158,13 @@ Last updated: 28 Dec 2026
 - Each run of `npm run check:db` uses up some ID numbers, so real IDs have gaps.
 - `npm install` warns that ESLint 9 is no longer supported. It still works, and it is
   only used while developing. Move to 10 when the lint plugins support it.
-- There is no browser tab icon yet, so the browser logs a harmless 404 for `favicon.ico`.
+- An address that does not exist shows the plain 404 page of Next.js, not our design.
 - The build needs internet, because it downloads the font from Google.
 
 ## Next step
-The owner tests Phase 6 and decides when to commit it. Then Phase 7 (phone check, full test, deploy).
-Plan it first and wait for approval.
-
-For Phase 7: set all settings from `.env.example` on Vercel except `SUPABASE_PUBLISHABLE_KEY`, and put
-the real address in `docs/api.md`.
+Phase 7, part 2, done by the owner:
+1. Commit and push part 1.
+2. Follow `docs/deploy.md` to put the website on Vercel.
+3. Follow `docs/test-checklist.md` on a PC and a real phone.
+4. Put the real address in `docs/api.md`.
+5. Before the presentation: check that Supabase is not paused, and clear the test data.

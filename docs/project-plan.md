@@ -1,6 +1,6 @@
 # Doctor website (NHN simulator): plan and API contract (v0.3, 25 Dec 2026)
 
-Shared reference for the doctor website and the MedTrack app. If the format changes, change it here first. Status: planning; nothing is built yet.
+Shared reference for the doctor website and the MedTrack app. If the format changes, change it here first. Status (28 Dec 2026): phases 1 to 6 are built; phase 7 (final test and deployment) is in progress.
 
 ## Decided
 - We have no NHN API details, so a doctor website acts as a dummy NHN server for the presentation.

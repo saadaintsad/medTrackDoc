@@ -54,7 +54,7 @@ export function AdviceSection({ advices, onChange, errors, clearErrors }: Props)
                     type="button"
                     onClick={() => remove(index)}
                     aria-label={`Remove advice ${index + 1}`}
-                    className={`-my-2 py-2 text-sm font-medium ${textButtonStyle}`}
+                    className={`-mx-2 -mt-3 -mb-1.5 px-2 pt-3 pb-1.5 text-sm font-medium ${textButtonStyle}`}
                   >
                     Remove
                   </button>

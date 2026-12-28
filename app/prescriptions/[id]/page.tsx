@@ -76,7 +76,7 @@ export default async function SavedPrescriptionPage({ params }: PageProps<"/pres
               {medicines.map((medicine) => (
                 <li
                   key={medicine.position}
-                  className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-0.5 text-base md:grid-cols-[1.25rem_1fr_7.5rem_12.5rem]"
+                  className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-0.5 text-base md:grid-cols-[1.25rem_1fr_8.5rem_11.5rem]"
                 >
                   <span className="hidden text-muted md:inline">{medicine.position}.</span>
                   <span className="col-span-2 font-semibold wrap-anywhere md:col-span-1">

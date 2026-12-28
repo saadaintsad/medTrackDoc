@@ -131,7 +131,7 @@ export function PatientSection({ patient, onChange, errors, clearErrors }: Props
       <form
         action={searchAction}
         noValidate
-        className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-start"
+        className="mt-4 grid gap-4 md:grid-cols-[1fr_1.4fr_auto] md:items-start lg:grid-cols-[1fr_1fr_auto]"
       >
         <div>
           <label htmlFor="phone" className={labelStyle}>
