@@ -3,7 +3,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
-function readSetting(name: string) {
+export function readSetting(name: string) {
   const value = process.env[name];
   if (!value) {
     throw new Error(`Missing setting ${name}. Add it to .env.local (see .env.example).`);

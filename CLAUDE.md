@@ -18,6 +18,8 @@ Later phases add Supabase (database) and Vercel (hosting).
 ## Where things are
 - `app/`: pages. Colours and font are set in `app/globals.css` and `app/layout.tsx`.
 - `lib/supabase.ts`: the only file that connects to the database (server only)
+- `lib/session.ts`: the login cookie. Protected pages and actions call `getLoggedInDoctor()` first.
+- `app/actions.ts`: log in and log out (server only)
 - `scripts/check-database.mjs`: the database check
 - `docs/schema.sql`: all tables, rules, security and the three doctors
 - `docs/project-plan.md`: plan, database and API format

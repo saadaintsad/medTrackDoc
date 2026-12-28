@@ -7,8 +7,8 @@ Last updated: 28 Dec 2026
 |---|---|---|
 | 1 | Setup | Done |
 | 2 | Database | Done |
-| 3 | Login | Next |
-| 4 | Find patient | Not started |
+| 3 | Login | Done, waiting for the owner's test |
+| 4 | Find patient | Next |
 | 5 | Write and save a prescription | Not started |
 | 6 | API | Not started |
 | 7 | Finish (phone check, full test, deploy) | Not started |
@@ -30,6 +30,18 @@ Last updated: 28 Dec 2026
   real database, and it deleted its test data. Lint and build pass.
 - Packages added: `@supabase/supabase-js` and `server-only`.
 
+**Phase 3**
+- `/` is the log in page. `/prescriptions/new` is the protected page: top bar, title and the
+  doctor's details. The form comes in Phases 4 and 5.
+- `lib/session.ts`: makes, checks and deletes the signed cookie (12 hours).
+  `getLoggedInDoctor()` returns the doctor, or null when nobody is logged in.
+- `app/actions.ts`: `login` and `logout`, which run only on the server.
+- `app/login-form.tsx`, `app/top-bar.tsx` and `app/error.tsx` (shown when a page fails to load).
+- Tested in Chrome on the real build: all 3 doctors, wrong logins, database not reachable,
+  changed and expired cookies, no login, log out with Back/Forward/Reload, keyboard only and
+  double click. Compared with the design at 1440px and 390px. Lint, build and `check:db` pass.
+- Packages added: none. The cookie is signed with Node's built-in `node:crypto`.
+
 ## Decisions made
 - The package name is `medtrack-doctor-web`, because this folder's name has capital letters.
 - `docs/design.pdf.pdf` was renamed to `docs/design.pdf`. Its contents did not change.
@@ -50,8 +62,18 @@ Last updated: 28 Dec 2026
 - Gender is Male, Female or Other. Strength may be empty. Doses go in half-tablet steps.
 - New tables need their own `grant` lines: Supabase no longer gives permissions by itself.
 - `SUPABASE_PUBLISHABLE_KEY` is used only by the check script, never by the website.
+- The cookie holds only the doctor's id, the end time and the signature. The doctor's details
+  are read from the database each time a page opens.
+- The login is checked inside each protected page, not in `proxy.ts`. Every new protected page
+  and Server Action must call `getLoggedInDoctor()` first.
+- After a wrong login the password box is emptied. The design shows dots there.
+- Prescription ID and issuing date are not shown yet: showing an ID uses up a number.
+- On a phone the top bar has no doctor's name, as in the design.
 
 ## Known problems
+- Log out deletes the cookie from that browser only. A copy stolen earlier would work until its
+  12 hours end. Fixing that needs a sessions table.
+- There is no limit on wrong password tries.
 - The demo passwords are easy to guess and can be read in the repo. Use made-up patients only.
 - Each run of `npm run check:db` uses up some ID numbers, so real IDs have gaps.
 - `npm install` warns that ESLint 9 is no longer supported. It still works, and it is
@@ -60,9 +82,9 @@ Last updated: 28 Dec 2026
 - The build needs internet, because it downloads the font from Google.
 
 ## Next step
-Phase 3 (Login): log in, log out and protected pages. Use `check_doctor_login` through
-`getSupabase().rpc(...)`. It needs `SESSION_SECRET`. Plan it first and wait for approval.
-Phase 2 is not committed yet; the owner decides when.
+The owner tests Phase 3 and decides when to commit it. Then Phase 4 (Find patient): search by
+phone or email, new patient, mismatch error, on `/prescriptions/new`. Plan it first and wait
+for approval.
 
 For Phase 5: the server must check that the prescription ID sent back is the one it
 reserved, and saving a prescription with its medicines needs one all-or-nothing function.
