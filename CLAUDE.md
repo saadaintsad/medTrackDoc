@@ -13,9 +13,13 @@ Later phases add Supabase (database) and Vercel (hosting).
 - `npm run dev`: start the site at http://localhost:3000
 - `npm run lint`: check the code for mistakes
 - `npm run build`: check that the real build works (needs internet for the font)
+- `npm run check:db`: check the database (needs `.env.local`)
 
 ## Where things are
 - `app/`: pages. Colours and font are set in `app/globals.css` and `app/layout.tsx`.
+- `lib/supabase.ts`: the only file that connects to the database (server only)
+- `scripts/check-database.mjs`: the database check
+- `docs/schema.sql`: all tables, rules, security and the three doctors
 - `docs/project-plan.md`: plan, database and API format
 - `docs/design.pdf`: PC and phone screens
 - `PROGRESS.md`: what is done and what is next

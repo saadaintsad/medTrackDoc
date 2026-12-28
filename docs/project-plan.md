@@ -39,21 +39,22 @@ Each phase is built, tested by the owner and pushed before the next one starts.
 - Screens: log in; write prescription; read-only view of the saved prescription with "Write another".
 - Passwords are stored hashed.
 - Phones are stored as `01XXXXXXXXX`, emails in lowercase. If the phone and email belong to two different patients, show an error and do not save.
-- Doctor login uses our own `doctors` table and a signed, httpOnly session cookie, because Supabase's built-in login needs an email or phone. The three starting passwords are read from `.env.local`, never written in the repo.
+- Doctor login uses our own `doctors` table and a signed, httpOnly session cookie, because Supabase's built-in login needs an email or phone. The three doctors and their demo passwords are hardcoded in `docs/schema.sql` (changed 28 Dec); the database stores only the password hashes.
 - Only the Next.js server talks to Supabase, using the secret key. The browser never gets it. Row Level Security is on for every table, with no public policies.
 - IDs look like `P-0001` (patient) and `RX-1001` (prescription). The prescription ID is reserved when the form opens; skipped numbers are fine. The patient ID is created on saving.
 - A saved prescription cannot be edited or deleted from the website.
 - Use made-up patients only.
 - The follow-up date is optional and must be after the issue date.
+- Gender is `Male`, `Female` or `Other`. A medicine's strength may be empty. Doses go in half-tablet steps (added 28 Dec).
 
 ## Database
 | Table | Columns |
 |---|---|
 | doctors | id (PK), username (unique), password_hash, name, speciality, degrees, workplace (made up, e.g. "Demo General Hospital, Room 204") |
 | patients | id (PK), phone (unique, may be empty), email (unique, may be empty), name, gender; at least one of phone/email required |
-| prescriptions | id (PK), doctor_id (FK), patient_id (FK), issue_date, patient_age, follow_up_date (may be empty) |
-| prescription_medicines | id (PK), prescription_id (FK), name, strength, morning, noon, night, meal_timing, days |
-| prescription_advices | id (PK), prescription_id (FK), text |
+| prescriptions | id (PK), doctor_id (FK), patient_id (FK), issue_date, patient_age, follow_up_date (may be empty), created_at (sorts prescriptions from the same day) |
+| prescription_medicines | id (PK), prescription_id (FK), position (order typed), name, strength (may be empty), morning, noon, night, meal_timing (may be empty), days |
+| prescription_advices | id (PK), prescription_id (FK), position (order typed), text |
 
 One doctor has many prescriptions; one patient has many prescriptions; doctors and patients are many-to-many through prescriptions.
 
